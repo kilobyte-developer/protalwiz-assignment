@@ -1,0 +1,7 @@
+insert into public.events (title, category, description, event_date, event_time, venue, image_url, capacity, status)
+values
+('AI, Actually', 'Technology', 'A candid evening about building useful AI products without losing the human thread. Three builders share the lessons they learned the hard way.', '2026-11-12', '6:30 PM – 8:30 PM', 'The Commons, Bengaluru', 'https://images.unsplash.com/photo-1531297484001-80022131f5a1?auto=format&fit=crop&w=1200&q=80', 80, 'Upcoming'),
+('The Better Brief', 'Design', 'A hands-on workshop for turning fuzzy ideas into clear, creative direction your whole team can act on.', '2026-11-22', '10:00 AM – 1:00 PM', 'Studio 14, Mumbai', 'https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=1200&q=80', 30, 'Upcoming'),
+('Founders at the Table', 'Business', 'An honest, small-group conversation about early traction, sustainable growth, and the decisions nobody puts in the pitch deck.', '2026-12-04', '7:00 PM – 9:00 PM', 'The Hatch, Delhi', 'https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=1200&q=80', 45, 'Upcoming'),
+('Make It Move', 'Workshop', 'Learn the fundamentals of motion and micro-interactions that help digital products feel clear, alive, and easy to use.', '2026-12-13', '11:00 AM – 2:00 PM', 'The Craft Room, Pune', 'https://images.unsplash.com/photo-1521737711867-e3b97375f902?auto=format&fit=crop&w=1200&q=80', 24, 'Upcoming')
+on conflict do nothing;
