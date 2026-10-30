@@ -15,6 +15,7 @@ export const api = {
   getEvent: (id) => request(`/events/${id}`),
   register: (data) => request('/registrations', { method: 'POST', body: JSON.stringify(data) }),
   stats: () => request('/admin/stats'),
+  listRegistrations: (eventId) => request(`/events/${eventId}/registrations`),
   createEvent: (data) => request('/events', { method: 'POST', body: JSON.stringify(data) }),
   updateEvent: (id, data) => request(`/events/${id}`, { method: 'PUT', body: JSON.stringify(data) }),
   deleteEvent: (id) => request(`/events/${id}`, { method: 'DELETE' }),

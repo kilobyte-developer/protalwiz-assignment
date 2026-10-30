@@ -105,6 +105,13 @@ app.post('/api/registrations', async (req, res) => {
   return res.status(201).json(data)
 })
 
+app.get('/api/events/:id/registrations', async (req, res) => {
+  if (!requireDatabase(res)) return
+  const { data, error } = await supabase.from('registrations').select('*').eq('event_id', req.params.id).order('created_at', { ascending: false })
+  if (error) return res.status(500).json({ error: error.message })
+  return res.json(data || [])
+})
+
 app.get('/api/admin/stats', async (_req, res) => {
   if (!requireDatabase(res)) return
   const [{ count: total_events }, { count: total_registrations }, { count: upcoming_events }, { count: completed_events }] = await Promise.all([

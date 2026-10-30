@@ -1,111 +1,1360 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, CalendarDays, Check, ChevronDown, Clock3, MapPin, Menu, Search, Sparkles, Ticket, Users, X } from 'lucide-react'
+import {
+  CalendarDays,
+  Clock3,
+  MapPin,
+  Search,
+  Sparkles,
+  Ticket,
+  Users,
+  X,
+  Layers,
+  ShieldCheck,
+  Plus,
+  Edit2,
+  Trash2,
+  TrendingUp,
+  Compass,
+  ArrowUpRight,
+  CheckCircle2,
+  Menu,
+  AlertCircle,
+  Eye,
+  Mail,
+  Phone
+} from 'lucide-react'
 import { api } from './api'
 
 const categories = ['All', 'Technology', 'Business', 'Design', 'Workshop']
-const blankEvent = { title: '', category: 'Technology', description: '', event_date: '', event_time: '', venue: '', image_url: '', capacity: 50, status: 'Upcoming' }
+const blankEvent = {
+  title: '',
+  category: 'Technology',
+  description: '',
+  event_date: '',
+  event_time: '',
+  venue: '',
+  image_url: '',
+  capacity: 50,
+  status: 'Upcoming'
+}
 
 function formatDate(date) {
-  if (!date) return 'Date to be announced'
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${date}T00:00:00`))
-}
-
-function Header({ page, setPage }) {
-  return <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-5 lg:px-8">
-    <button onClick={() => setPage('home')} className="focus-ring flex items-center gap-2" aria-label="Go home">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-ink text-sage"><Sparkles size={17} /></span>
-      <span className="display text-xl font-bold tracking-tight">evently<span className="text-coral">.</span></span>
-    </button>
-    <nav className="hidden items-center gap-8 text-sm font-semibold text-ink/60 md:flex">
-      <button className={`transition-colors hover:text-ink ${page === 'home' ? 'text-ink' : ''}`} onClick={() => setPage('home')}>Discover</button>
-      <button className={`transition-colors hover:text-ink ${page === 'admin' ? 'text-ink' : ''}`} onClick={() => setPage('admin')}>Admin dashboard</button>
-    </nav>
-    <button onClick={() => setPage('admin')} className="focus-ring rounded-full border border-ink/15 px-4 py-2 text-sm font-semibold transition hover:bg-ink hover:text-white md:hidden"><Menu size={18} /></button>
-    <button onClick={() => setPage('admin')} className="focus-ring hidden rounded-full border border-ink/15 px-4 py-2 text-sm font-semibold transition hover:bg-ink hover:text-white md:block">Manage events <ArrowRight className="ml-1 inline" size={15} /></button>
-  </header>
-}
-
-function Notice({ notice, onClose }) {
-  if (!notice) return null
-  return <div className={`mb-5 flex items-center justify-between rounded-2xl border px-4 py-3 text-sm ${notice.type === 'success' ? 'border-green-200 bg-green-50 text-green-800' : 'border-red-200 bg-red-50 text-red-800'}`}>
-    <span>{notice.message}</span><button className="focus-ring" onClick={onClose} aria-label="Close message"><X size={16} /></button>
-  </div>
-}
-
-function EventCard({ event, onDetails, index }) {
-  const seats = Math.max(0, event.capacity - (event.registration_count || 0))
-  return <article className="rise group overflow-hidden rounded-3xl border border-ink/10 bg-white shadow-card transition duration-300 hover:-translate-y-1" style={{ animationDelay: `${index * 90}ms` }}>
-    <div className="relative h-52 overflow-hidden bg-moss">
-      <img src={event.image_url} alt="" className="h-full w-full object-cover opacity-90 transition duration-500 group-hover:scale-105" />
-      <div className="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent" />
-      <span className="absolute left-4 top-4 rounded-full bg-paper/90 px-3 py-1 text-xs font-bold uppercase tracking-wider text-moss">{event.category}</span>
-      <span className="absolute bottom-4 left-4 flex items-center gap-1.5 text-sm font-semibold text-white"><CalendarDays size={15} /> {formatDate(event.event_date)}</span>
-    </div>
-    <div className="p-5">
-      <div className="mb-4 flex items-start justify-between gap-3"><h3 className="display text-xl font-bold leading-tight">{event.title}</h3><span className={`mt-1 whitespace-nowrap rounded-full px-2 py-1 text-[10px] font-bold uppercase tracking-wide ${seats ? 'bg-sage/40 text-moss' : 'bg-coral/15 text-coral'}`}>{seats ? `${seats} seats` : 'Sold out'}</span></div>
-      <div className="mb-5 grid gap-2 text-sm text-ink/60"><span className="flex items-center gap-2"><Clock3 size={15} className="text-coral" /> {event.event_time}</span><span className="flex items-center gap-2"><MapPin size={15} className="text-coral" /> {event.venue}</span></div>
-      <button onClick={() => onDetails(event)} className="focus-ring flex w-full items-center justify-center gap-2 rounded-xl bg-ink py-3 text-sm font-bold text-white transition hover:bg-moss">View details <ArrowRight size={16} /></button>
-    </div>
-  </article>
-}
-
-function RegistrationForm({ event, onDone }) {
-  const [form, setForm] = useState({ full_name: '', email: '', contact_number: '', event_id: event.id })
-  const [state, setState] = useState({ loading: false, error: '' })
-  const submit = async (e) => {
-    e.preventDefault(); setState({ loading: true, error: '' })
-    try { await api.register(form); onDone({ type: 'success', message: 'You’re on the list! A confirmation has been sent to your inbox.' }) }
-    catch (error) { setState({ loading: false, error: error.message }) }
-  }
-  return <form onSubmit={submit} className="space-y-4">
-    {state.error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</div>}
-    <label className="block text-sm font-semibold">Event selection<input readOnly value={event.title} className="mt-2 w-full rounded-xl border border-ink/10 bg-ink/5 px-4 py-3 text-ink/70" /></label>
-    <label className="block text-sm font-semibold">Full name<input required value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 outline-none" placeholder="Your name" /></label>
-    <label className="block text-sm font-semibold">Email address<input required type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 outline-none" placeholder="you@example.com" /></label>
-    <label className="block text-sm font-semibold">Contact number<input required pattern="[0-9+() -]{7,20}" value={form.contact_number} onChange={(e) => setForm({ ...form, contact_number: e.target.value })} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-paper px-4 py-3 outline-none" placeholder="+91 98765 43210" /></label>
-    <button disabled={state.loading || !(event.capacity - (event.registration_count || 0))} className="focus-ring w-full rounded-xl bg-coral py-3.5 font-bold text-white transition hover:bg-[#df674e] disabled:cursor-not-allowed disabled:opacity-50">{state.loading ? 'Reserving your seat…' : 'Reserve my seat'}</button>
-  </form>
-}
-
-function DetailsModal({ event, onClose, onNotice }) {
-  const [registered, setRegistered] = useState(false)
-  const seats = Math.max(0, event.capacity - (event.registration_count || 0))
-  return <div className="fixed inset-0 z-20 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-5" role="dialog" aria-modal="true">
-    <div className="max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-t-3xl bg-paper sm:rounded-3xl">
-      <div className="relative h-52 sm:h-64"><img src={event.image_url} alt="" className="h-full w-full object-cover" /><div className="absolute inset-0 bg-gradient-to-t from-ink/70 to-transparent" /><button onClick={onClose} className="focus-ring absolute right-5 top-5 rounded-full bg-paper/90 p-2" aria-label="Close details"><X size={18} /></button><div className="absolute bottom-6 left-6 text-white sm:left-10"><p className="mb-2 text-xs font-bold uppercase tracking-widest text-sage">{event.category}</p><h2 className="display max-w-2xl text-3xl font-bold sm:text-4xl">{event.title}</h2></div></div>
-      <div className="grid gap-8 p-6 sm:p-10 md:grid-cols-[1fr_300px]">
-        <div><p className="mb-6 text-lg leading-relaxed text-ink/70">{event.description}</p><div className="grid gap-3 sm:grid-cols-3"><Info icon={<CalendarDays />} label="Date" value={formatDate(event.event_date)} /><Info icon={<Clock3 />} label="Time" value={event.event_time} /><Info icon={<MapPin />} label="Venue" value={event.venue} /></div></div>
-        <div className="rounded-2xl bg-white p-5 shadow-card">{registered ? <div className="flex min-h-48 flex-col items-center justify-center text-center"><span className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-sage text-moss"><Check /></span><h3 className="display text-xl font-bold">You’re registered!</h3><p className="mt-2 text-sm text-ink/60">See you at {event.title}.</p></div> : <><div className="mb-5 flex items-center justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-ink/50">Spots left</p><p className="display text-3xl font-bold">{seats}</p></div><Ticket className="text-coral" size={27} /></div><RegistrationForm event={event} onDone={(notice) => { setRegistered(true); onNotice(notice) }} /></>}</div>
-      </div>
-    </div>
-  </div>
-}
-
-function Info({ icon, label, value }) { return <div className="rounded-xl bg-white p-4"><div className="mb-2 text-coral [&>svg]:h-4 [&>svg]:w-4">{icon}</div><p className="text-xs font-bold uppercase tracking-wider text-ink/45">{label}</p><p className="mt-1 text-sm font-semibold">{value}</p></div> }
-
-function Home({ onDetails }) {
-  const [events, setEvents] = useState([]); const [query, setQuery] = useState(''); const [category, setCategory] = useState('All'); const [sort, setSort] = useState('soonest'); const [loading, setLoading] = useState(true); const [error, setError] = useState('')
-  useEffect(() => { api.listEvents().then(setEvents).catch((e) => setError(e.message)).finally(() => setLoading(false)) }, [])
-  const filtered = useMemo(() => events.filter((e) => (category === 'All' || e.category === category) && `${e.title} ${e.category}`.toLowerCase().includes(query.toLowerCase())).sort((a, b) => sort === 'latest' ? new Date(b.event_date) - new Date(a.event_date) : new Date(a.event_date) - new Date(b.event_date)), [events, query, category, sort])
-  return <><section className="grain bg-ink text-white"><div className="mx-auto max-w-7xl px-5 pb-16 pt-14 lg:px-8 lg:pb-24 lg:pt-20"><div className="max-w-3xl"><p className="mb-5 flex items-center gap-2 text-sm font-bold uppercase tracking-[.2em] text-sage"><span className="h-2 w-2 rounded-full bg-coral" /> Find your next room</p><h1 className="display text-5xl font-bold leading-[.95] sm:text-7xl">Ideas are better <span className="text-sage">together.</span></h1><p className="mt-7 max-w-xl text-lg leading-relaxed text-white/60">Small rooms, big energy. Discover thoughtful events and workshops built for curious people.</p></div><div className="mt-10 flex max-w-3xl flex-col gap-3 sm:flex-row"><label className="relative flex-1"><Search className="absolute left-4 top-1/2 -translate-y-1/2 text-ink/50" size={18} /><input aria-label="Search events" value={query} onChange={(e) => setQuery(e.target.value)} className="focus-ring w-full rounded-xl border-0 bg-paper py-4 pl-12 pr-4 text-ink outline-none" placeholder="Search events, topics, or people" /></label><div className="relative"><select aria-label="Sort events" value={sort} onChange={(e) => setSort(e.target.value)} className="focus-ring h-full w-full appearance-none rounded-xl border border-white/20 bg-white/10 px-4 py-4 pr-10 text-sm font-semibold text-white outline-none sm:w-44"><option className="text-ink" value="soonest">Soonest first</option><option className="text-ink" value="latest">Latest first</option></select><ChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" size={16} /></div></div></div></section>
-    <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8"><div className="mb-8 flex flex-wrap items-center gap-2">{categories.map((item) => <button key={item} onClick={() => setCategory(item)} className={`focus-ring rounded-full px-4 py-2 text-sm font-semibold transition ${category === item ? 'bg-ink text-white' : 'bg-white text-ink/60 hover:bg-sage/40'}`}>{item}</button>)}</div>{error && <div className="rounded-2xl bg-red-50 p-5 text-red-700">{error}</div>}{loading ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{[1, 2, 3].map((n) => <div key={n} className="h-96 animate-pulse rounded-3xl bg-ink/5" />)}</div> : filtered.length ? <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((event, index) => <EventCard key={event.id} event={event} index={index} onDetails={onDetails} />)}</div> : <div className="rounded-3xl border border-dashed border-ink/20 bg-white py-20 text-center"><CalendarDays className="mx-auto mb-4 text-ink/30" size={34} /><h2 className="display text-2xl font-bold">No events found</h2><p className="mt-2 text-ink/55">Try another search or category.</p></div>}</main></>
+  if (!date) return 'Date TBA'
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric'
+  }).format(new Date(`${date}T00:00:00`))
 }
 
 export default function App() {
-  const [page, setPage] = useState('home'); const [selected, setSelected] = useState(null); const [notice, setNotice] = useState(null)
-  return <div className="min-h-screen bg-paper"><Header page={page} setPage={setPage} />{page === 'home' ? <Home onDetails={setSelected} /> : <Admin onNotice={setNotice} />}{selected && <DetailsModal event={selected} onClose={() => setSelected(null)} onNotice={setNotice} />}{notice && <div className="fixed bottom-5 left-1/2 z-30 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2"><Notice notice={notice} onClose={() => setNotice(null)} /></div>}<footer className="mx-auto mt-10 max-w-7xl border-t border-ink/10 px-5 py-8 text-sm text-ink/45 lg:px-8">© 2025 evently. Make space for good ideas.</footer></div>
+  const [page, setPage] = useState('home') // 'home' | 'admin'
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [selectedEvent, setSelectedEvent] = useState(null)
+  const [refreshTrigger, setRefreshTrigger] = useState(0)
+  const [notice, setNotice] = useState(null)
+
+  return (
+    <div className="min-h-screen bg-[#faf9f6] text-slate-800 antialiased selection:bg-indigo-500 selection:text-white flex flex-col font-sans">
+      {/* Floating Glassmorphic Navigation Bar */}
+      <nav className="fixed top-4 inset-x-0 z-40 mx-auto max-w-5xl px-4">
+        <div className="flex items-center justify-between rounded-2xl border border-stone-200/80 bg-white/80 px-5 py-3.5 backdrop-blur-md shadow-sm">
+          <button
+            onClick={() => setPage('home')}
+            className="flex items-center gap-2.5 transition group focus:outline-none"
+            aria-label="EventFlow Home"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm group-hover:scale-105 transition-transform">
+              <Sparkles size={18} />
+            </div>
+            <div className="text-left">
+              <span className="text-lg font-bold tracking-tight text-slate-900 block leading-tight">
+                Event<span className="text-indigo-600">Flow</span>
+              </span>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-3">
+            {page === 'admin' ? (
+              <button
+                onClick={() => setPage('home')}
+                className="flex items-center gap-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 text-sm font-semibold transition"
+              >
+                <Compass size={16} />
+                <span>Browse Events</span>
+              </button>
+            ) : null}
+
+            {/* Menu Drawer Toggle */}
+            <button
+              onClick={() => setMenuOpen(true)}
+              className="flex items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 hover:bg-stone-100 px-3.5 py-2 text-sm font-semibold text-slate-700 transition"
+              aria-label="Open Navigation Drawer"
+            >
+              <Menu size={18} />
+              <span className="hidden sm:inline">Menu</span>
+            </button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Slide-out Menu / Navigation Drawer */}
+      {menuOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm transition-opacity"
+            onClick={() => setMenuOpen(false)}
+          />
+          <aside className="relative w-full max-w-xs bg-white h-full shadow-2xl p-6 flex flex-col justify-between z-10 animate-in slide-in-from-right duration-200">
+            <div>
+              <div className="flex items-center justify-between pb-6 border-b border-stone-200">
+                <div className="flex items-center gap-2">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                    <Sparkles size={16} />
+                  </div>
+                  <span className="font-bold text-slate-900">EventFlow</span>
+                </div>
+                <button
+                  onClick={() => setMenuOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-stone-100 transition"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="mt-8 space-y-2">
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-400 px-3 mb-2">Navigation</p>
+                <button
+                  onClick={() => {
+                    setPage('home')
+                    setMenuOpen(false)
+                  }}
+                  className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                    page === 'home'
+                      ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                      : 'text-slate-600 hover:bg-stone-50 hover:text-slate-900'
+                  }`}
+                >
+                  <div className="flex items-center gap-3">
+                    <Compass size={18} className={page === 'home' ? 'text-indigo-600' : 'text-slate-400'} />
+                    <span>Explore Events</span>
+                  </div>
+                  {page === 'home' && <span className="h-2 w-2 rounded-full bg-indigo-600" />}
+                </button>
+
+                <div className="pt-4 border-t border-stone-100">
+                  <p className="text-xs font-bold uppercase tracking-wider text-stone-400 px-3 mb-2">Administration</p>
+                  <button
+                    onClick={() => {
+                      setPage('admin')
+                      setMenuOpen(false)
+                    }}
+                    className={`w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-sm font-medium transition ${
+                      page === 'admin'
+                        ? 'bg-indigo-50 text-indigo-700 font-semibold'
+                        : 'text-slate-600 hover:bg-stone-50 hover:text-slate-900'
+                    }`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <ShieldCheck size={18} className={page === 'admin' ? 'text-indigo-600' : 'text-slate-400'} />
+                      <span>Admin Management</span>
+                    </div>
+                    {page === 'admin' && <span className="h-2 w-2 rounded-full bg-indigo-600" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-stone-200 pt-5 text-xs text-stone-400">
+              <p className="font-medium text-slate-600">Event & Workshop Portal</p>
+              <p className="mt-1">Fullstack Assessment Edition</p>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Main Content Area */}
+      <div className="pt-24 flex-1">
+        {page === 'home' ? (
+          <HomeView refreshTrigger={refreshTrigger} onOpenDetails={(event) => setSelectedEvent(event)} />
+        ) : (
+          <AdminView onNotice={(n) => setNotice(n)} />
+        )}
+      </div>
+
+      {/* Slide-over Registration & Event Details Drawer */}
+      {selectedEvent && (
+        <DetailsDrawer
+          event={selectedEvent}
+          onClose={() => setSelectedEvent(null)}
+          onNotice={(n) => setNotice(n)}
+          onRegistered={() => setRefreshTrigger((prev) => prev + 1)}
+        />
+      )}
+
+      {/* Toast Notification */}
+      {notice && (
+        <div className="fixed bottom-6 right-6 z-50 max-w-md w-full animate-in fade-in slide-in-from-bottom duration-200">
+          <div
+            className={`flex items-start gap-3 p-4 rounded-2xl shadow-xl border ${
+              notice.type === 'success'
+                ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                : 'bg-rose-50 border-rose-200 text-rose-900'
+            }`}
+          >
+            {notice.type === 'success' ? (
+              <CheckCircle2 className="text-emerald-600 mt-0.5 shrink-0" size={19} />
+            ) : (
+              <AlertCircle className="text-rose-600 mt-0.5 shrink-0" size={19} />
+            )}
+            <div className="flex-1 text-sm font-medium">{notice.message}</div>
+            <button
+              onClick={() => setNotice(null)}
+              className="p-1 rounded-lg hover:bg-black/5 text-current/60 hover:text-current transition"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Global Footer */}
+      <footer className="mt-20 border-t border-stone-200/80 bg-white/60 py-8 text-center text-sm text-stone-500">
+        <div className="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <p>© 2026 EventFlow. Engineered with React, Express & Supabase.</p>
+          <div className="flex items-center gap-4 text-xs font-semibold text-stone-600">
+            <span>Responsive Architecture</span>
+            <span>•</span>
+            <span>Real-time Seats</span>
+            <span>•</span>
+            <span>PostgreSQL Data Layer</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+  )
 }
 
-function Admin({ onNotice }) {
-  const [events, setEvents] = useState([]); const [stats, setStats] = useState(null); const [loading, setLoading] = useState(true); const [editing, setEditing] = useState(null); const [showForm, setShowForm] = useState(false); const [error, setError] = useState('')
-  const load = () => Promise.all([api.listEvents(), api.stats()]).then(([list, summary]) => { setEvents(list); setStats(summary) }).catch((e) => setError(e.message)).finally(() => setLoading(false))
-  useEffect(() => { load() }, [])
-  const save = async (data) => { try { if (editing) await api.updateEvent(editing.id, data); else await api.createEvent(data); setShowForm(false); setEditing(null); onNotice({ type: 'success', message: editing ? 'Event updated.' : 'Event created.' }); setLoading(true); load() } catch (e) { setError(e.message) } }
-  const remove = async (id) => { if (!window.confirm('Delete this event? Registrations associated with it will also be removed.')) return; try { await api.deleteEvent(id); onNotice({ type: 'success', message: 'Event deleted.' }); setLoading(true); load() } catch (e) { setError(e.message) } }
-  return <main className="mx-auto max-w-7xl px-5 py-10 lg:px-8"><div className="mb-10 flex flex-col justify-between gap-5 sm:flex-row sm:items-end"><div><p className="mb-2 text-sm font-bold uppercase tracking-[.18em] text-coral">Admin workspace</p><h1 className="display text-4xl font-bold sm:text-5xl">Make things happen.</h1></div><button onClick={() => { setEditing(null); setShowForm(true) }} className="focus-ring rounded-xl bg-ink px-5 py-3 text-sm font-bold text-white hover:bg-moss"><span className="mr-2 text-sage">+</span> Create event</button></div>{error && <div className="mb-5 rounded-2xl bg-red-50 p-4 text-sm text-red-700">{error}</div>}{stats && <div className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{[['Total events', stats.total_events, CalendarDays], ['Upcoming', stats.upcoming_events, Sparkles], ['Registrations', stats.total_registrations, Users], ['Completed', stats.completed_events, Check]].map(([label, value, Icon]) => <div key={label} className="rounded-2xl bg-white p-5 shadow-card"><Icon className="mb-6 text-coral" size={20} /><p className="text-sm text-ink/50">{label}</p><p className="display mt-1 text-3xl font-bold">{value}</p></div>)}</div>}<section className="overflow-hidden rounded-2xl border border-ink/10 bg-white shadow-card"><div className="border-b border-ink/10 px-5 py-4"><h2 className="display text-xl font-bold">All events</h2></div>{loading ? <div className="p-8 text-center text-ink/50">Loading events…</div> : events.length ? <div className="divide-y divide-ink/10">{events.map((event) => <div className="flex flex-col gap-4 px-5 py-5 sm:flex-row sm:items-center sm:justify-between" key={event.id}><div className="flex items-center gap-4"><img src={event.image_url} alt="" className="h-14 w-14 rounded-xl object-cover" /><div><h3 className="font-bold">{event.title}</h3><p className="mt-1 text-sm text-ink/50">{formatDate(event.event_date)} · {event.registration_count || 0}/{event.capacity} registered</p></div></div><div className="flex items-center gap-3"><span className="rounded-full bg-sage/40 px-3 py-1 text-xs font-bold text-moss">{event.status}</span><button onClick={() => { setEditing(event); setShowForm(true) }} className="focus-ring rounded-lg border border-ink/15 px-3 py-2 text-sm font-semibold">Edit</button><button onClick={() => remove(event.id)} className="focus-ring rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-600">Delete</button></div></div>)}</div> : <div className="p-10 text-center text-ink/50">No events yet. Create your first one.</div>}</section>{showForm && <EventForm event={editing || blankEvent} onSave={save} onClose={() => { setShowForm(false); setEditing(null) }} />}</main>
+/* =========================================================================
+   PUBLIC HOME / DISCOVERY VIEW
+   ========================================================================= */
+
+function HomeView({ onOpenDetails, refreshTrigger }) {
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [category, setCategory] = useState('All')
+  const [sort, setSort] = useState('soonest')
+
+  useEffect(() => {
+    api
+      .listEvents()
+      .then((data) => setEvents(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [refreshTrigger])
+
+  const filteredEvents = useMemo(() => {
+    return events
+      .filter((ev) => {
+        const matchesCategory = category === 'All' || ev.category === category
+        const matchesQuery =
+          `${ev.title} ${ev.description} ${ev.venue} ${ev.category}`
+            .toLowerCase()
+            .includes(query.toLowerCase())
+        return matchesCategory && matchesQuery
+      })
+      .sort((a, b) => {
+        const dateA = new Date(a.event_date).getTime()
+        const dateB = new Date(b.event_date).getTime()
+        return sort === 'latest' ? dateB - dateA : dateA - dateB
+      })
+  }, [events, query, category, sort])
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl bg-slate-900 text-white pt-14 pb-16 px-6 sm:px-12 mt-4 shadow-xl border border-slate-800">
+        <div className="absolute -top-32 -right-32 w-96 h-96 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-24 -left-20 w-80 h-80 rounded-full bg-emerald-500/15 blur-3xl pointer-events-none" />
+
+        <div className="relative max-w-2xl">
+          <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold text-indigo-300 mb-6 backdrop-blur-sm">
+            <Sparkles size={14} className="text-indigo-400" />
+            <span>Discover Curated Workshops & Tech Meetups</span>
+          </div>
+          <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.1]">
+            Learn directly from{' '}
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-300 via-indigo-200 to-emerald-300">
+              experienced minds.
+            </span>
+          </h1>
+          <p className="mt-5 text-base sm:text-lg text-slate-300/90 leading-relaxed font-normal">
+            Explore upcoming in-person workshops, tech keynotes, and masterclasses. Reserve your seat seamlessly with instant confirmation.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center gap-6 pt-4 border-t border-slate-800/90 text-sm">
+            <div>
+              <span className="text-2xl font-bold text-white block">{events.length}</span>
+              <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Active Events</span>
+            </div>
+            <div className="h-8 w-px bg-slate-800" />
+            <div>
+              <span className="text-2xl font-bold text-white block">
+                {events.reduce((acc, ev) => acc + (ev.registration_count || 0), 0)}
+              </span>
+              <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Attendees Registered</span>
+            </div>
+            <div className="h-8 w-px bg-slate-800" />
+            <div>
+              <span className="text-2xl font-bold text-emerald-400 block">100%</span>
+              <span className="text-xs text-slate-400 uppercase tracking-wider font-semibold">Verified Hosts</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Discovery Controls: Search Bar & Filters */}
+      <section className="mt-10">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+          {/* Search Input */}
+          <div className="relative flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={19} />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search by event title, venue, or keywords..."
+              className="w-full pl-11 pr-4 py-3 rounded-2xl border border-stone-200 bg-white text-slate-900 placeholder:text-stone-400 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition"
+            />
+            {query && (
+              <button
+                onClick={() => setQuery('')}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+
+          {/* Sort Selector */}
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold uppercase tracking-wider text-stone-500 whitespace-nowrap hidden sm:inline">
+              Sort by:
+            </span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className="px-3.5 py-3 rounded-2xl border border-stone-200 bg-white text-slate-800 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition"
+            >
+              <option value="soonest">Date: Soonest First</option>
+              <option value="latest">Date: Latest First</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Category Pills */}
+        <div className="mt-5 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              onClick={() => setCategory(cat)}
+              className={`px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+                category === cat
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'bg-white border border-stone-200 text-slate-600 hover:bg-stone-100 hover:text-slate-900'
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* Events Grid */}
+      <section className="mt-8">
+        {error && (
+          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-rose-800 text-sm font-medium mb-6">
+            <div className="flex items-center gap-2 font-bold mb-1">
+              <AlertCircle size={18} />
+              <span>Failed to fetch events</span>
+            </div>
+            {error}
+          </div>
+        )}
+
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div
+                key={i}
+                className="rounded-3xl border border-stone-200 bg-white p-4 shadow-sm animate-pulse space-y-4"
+              >
+                <div className="h-48 rounded-2xl bg-stone-200" />
+                <div className="h-5 w-2/3 rounded bg-stone-200" />
+                <div className="h-4 w-1/2 rounded bg-stone-100" />
+                <div className="h-10 rounded-xl bg-stone-200 mt-4" />
+              </div>
+            ))}
+          </div>
+        ) : filteredEvents.length > 0 ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event) => (
+              <EventCardItem key={event.id} event={event} onSelect={() => onOpenDetails(event)} />
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-3xl border border-dashed border-stone-300 bg-white py-16 px-6 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-4">
+              <Search size={26} />
+            </div>
+            <h3 className="text-lg font-bold text-slate-900">No events found</h3>
+            <p className="mt-1 text-sm text-stone-500 max-w-sm mx-auto">
+              We couldn't find any events matching "{query}" in {category}. Try clearing your filters or search query.
+            </p>
+            <button
+              onClick={() => {
+                setQuery('')
+                setCategory('All')
+              }}
+              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-bold hover:bg-slate-800 transition"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
+  )
 }
 
-function EventForm({ event, onSave, onClose }) {
-  const [form, setForm] = useState({ ...blankEvent, ...event }); const update = (key, value) => setForm({ ...form, [key]: value })
-  return <div className="fixed inset-0 z-20 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-sm"><form onSubmit={(e) => { e.preventDefault(); onSave({ ...form, capacity: Number(form.capacity) }) }} className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-paper p-6 sm:p-8"><div className="mb-6 flex items-center justify-between"><h2 className="display text-2xl font-bold">{event.id ? 'Edit event' : 'Create event'}</h2><button type="button" onClick={onClose} className="focus-ring rounded-full p-2 hover:bg-ink/10"><X size={19} /></button></div><div className="grid gap-4 sm:grid-cols-2">{[['title', 'Event title'], ['category', 'Category'], ['event_date', 'Date'], ['event_time', 'Time'], ['venue', 'Venue'], ['capacity', 'Capacity'], ['image_url', 'Image URL']].map(([key, label]) => <label className="text-sm font-semibold" key={key}>{label}{key === 'category' ? <select value={form[key]} onChange={(e) => update(key, e.target.value)} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 outline-none">{categories.slice(1).map((c) => <option key={c}>{c}</option>)}</select> : <input required={key !== 'image_url'} type={key === 'event_date' ? 'date' : key === 'capacity' ? 'number' : key === 'event_time' ? 'time' : 'text'} value={form[key] || ''} onChange={(e) => update(key, e.target.value)} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 outline-none" />}</label>)}</div><label className="mt-4 block text-sm font-semibold">Description<textarea required value={form.description} onChange={(e) => update('description', e.target.value)} rows="4" className="focus-ring mt-2 w-full resize-none rounded-xl border border-ink/15 bg-white px-3 py-3 outline-none" /></label><label className="mt-4 block text-sm font-semibold">Status<select value={form.status} onChange={(e) => update('status', e.target.value)} className="focus-ring mt-2 w-full rounded-xl border border-ink/15 bg-white px-3 py-3 outline-none">{['Upcoming', 'Ongoing', 'Completed'].map((s) => <option key={s}>{s}</option>)}</select></label><button className="focus-ring mt-6 w-full rounded-xl bg-ink py-3.5 font-bold text-white hover:bg-moss">Save event</button></form></div>
+/* =========================================================================
+   EVENT CARD (Modern vertical card with occupancy progress bar)
+   ========================================================================= */
+
+function EventCardItem({ event, onSelect }) {
+  const registered = event.registration_count || 0
+  const capacity = event.capacity || 1
+  const seatsLeft = Math.max(0, capacity - registered)
+  const isFull = seatsLeft === 0
+  const occupancyPercent = Math.min(100, Math.round((registered / capacity) * 100))
+
+  return (
+    <article className="group flex flex-col justify-between rounded-3xl border border-stone-200/90 bg-white overflow-hidden shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+      <div>
+        {/* Cover Image & Badges */}
+        <div className="relative h-48 w-full overflow-hidden bg-slate-100">
+          <img
+            src={
+              event.image_url ||
+              'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80'
+            }
+            alt={event.title}
+            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-black/20" />
+
+          {/* Category Chip */}
+          <span className="absolute top-3.5 left-3.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-slate-800 shadow-sm">
+            {event.category}
+          </span>
+
+          {/* Status Badge */}
+          <span
+            className={`absolute top-3.5 right-3.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide backdrop-blur-md ${
+              isFull
+                ? 'bg-rose-500/90 text-white'
+                : event.status === 'Completed'
+                ? 'bg-stone-500/90 text-white'
+                : 'bg-emerald-500/90 text-white'
+            }`}
+          >
+            {isFull ? 'Sold Out' : event.status}
+          </span>
+
+          {/* Date pill overlay at bottom of image */}
+          <div className="absolute bottom-3 left-3.5 flex items-center gap-1.5 text-xs font-semibold text-white">
+            <CalendarDays size={14} className="text-indigo-300" />
+            <span>{formatDate(event.event_date)}</span>
+          </div>
+        </div>
+
+        {/* Content Details */}
+        <div className="p-5">
+          <h3 className="text-lg font-bold text-slate-900 group-hover:text-indigo-600 transition-colors line-clamp-1">
+            {event.title}
+          </h3>
+          <p className="mt-2 text-xs text-stone-500 line-clamp-2 leading-relaxed">
+            {event.description}
+          </p>
+
+          <div className="mt-4 space-y-2 text-xs text-slate-600 font-medium">
+            <div className="flex items-center gap-2 text-stone-600">
+              <Clock3 size={14} className="text-indigo-500 shrink-0" />
+              <span>{event.event_time}</span>
+            </div>
+            <div className="flex items-center gap-2 text-stone-600">
+              <MapPin size={14} className="text-indigo-500 shrink-0" />
+              <span className="truncate">{event.venue}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer: Occupancy Bar & Action Button */}
+      <div className="px-5 pb-5 pt-2 border-t border-stone-100 bg-stone-50/50">
+        <div className="mb-3">
+          <div className="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span className="text-stone-500">Available Spots</span>
+            <span className={isFull ? 'text-rose-600 font-bold' : 'text-slate-800'}>
+              {isFull ? 'No seats left' : `${seatsLeft} of ${capacity} remaining`}
+            </span>
+          </div>
+          {/* Progress bar */}
+          <div className="h-1.5 w-full rounded-full bg-stone-200 overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                isFull
+                  ? 'bg-rose-500'
+                  : occupancyPercent > 80
+                  ? 'bg-amber-500'
+                  : 'bg-indigo-600'
+              }`}
+              style={{ width: `${occupancyPercent}%` }}
+            />
+          </div>
+        </div>
+
+        <button
+          onClick={onSelect}
+          className="w-full flex items-center justify-center gap-2 rounded-xl bg-slate-900 hover:bg-indigo-600 text-white py-2.5 text-xs font-bold shadow-sm transition group/btn"
+        >
+          <span>View Details & Register</span>
+          <ArrowUpRight size={14} className="group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+        </button>
+      </div>
+    </article>
+  )
+}
+
+/* =========================================================================
+   SLIDE-OVER DRAWER (Event Details + Dynamic Registration Form)
+   ========================================================================= */
+
+function DetailsDrawer({ event, onClose, onNotice, onRegistered }) {
+  const [registeredSuccess, setRegisteredSuccess] = useState(false)
+  const [form, setForm] = useState({
+    full_name: '',
+    email: '',
+    contact_number: '',
+    event_id: event.id
+  })
+  const [submitting, setSubmitting] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const [currentCount, setCurrentCount] = useState(event.registration_count || 0)
+  const seatsLeft = Math.max(0, event.capacity - currentCount)
+  const isSoldOut = seatsLeft <= 0
+
+  const handleRegister = async (e) => {
+    e.preventDefault()
+    setSubmitting(true)
+    setFormError('')
+
+    try {
+      await api.register(form)
+      setCurrentCount((prev) => prev + 1)
+      setRegisteredSuccess(true)
+      if (onRegistered) onRegistered()
+      onNotice({
+        type: 'success',
+        message: `Registered! Confirmation reserved for ${form.email}.`
+      })
+    } catch (err) {
+      setFormError(err.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end">
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity"
+        onClick={onClose}
+      />
+
+      {/* Drawer Container */}
+      <aside className="relative w-full max-w-lg bg-white h-full shadow-2xl flex flex-col z-10 overflow-y-auto">
+        {/* Cover Header */}
+        <div className="relative h-60 w-full shrink-0 bg-slate-900">
+          <img
+            src={
+              event.image_url ||
+              'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80'
+            }
+            alt={event.title}
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/40 to-transparent" />
+
+          <button
+            onClick={onClose}
+            className="absolute top-4 right-4 h-9 w-9 rounded-full bg-black/40 text-white hover:bg-black/70 flex items-center justify-center backdrop-blur-md transition"
+            aria-label="Close drawer"
+          >
+            <X size={18} />
+          </button>
+
+          <div className="absolute bottom-5 left-6 right-6">
+            <span className="inline-block rounded-full bg-indigo-500/90 text-white px-3 py-0.5 text-xs font-bold uppercase tracking-wider mb-2">
+              {event.category}
+            </span>
+            <h2 className="text-2xl font-bold text-white tracking-tight leading-snug">
+              {event.title}
+            </h2>
+          </div>
+        </div>
+
+        {/* Drawer Body */}
+        <div className="p-6 flex-1 flex flex-col justify-between space-y-6">
+          <div>
+            {/* Quick Meta Cards */}
+            <div className="grid grid-cols-3 gap-3 mb-6">
+              <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3 text-center">
+                <CalendarDays size={18} className="mx-auto text-indigo-600 mb-1" />
+                <p className="text-[10px] font-bold uppercase text-stone-400">Date</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5">{formatDate(event.event_date)}</p>
+              </div>
+
+              <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3 text-center">
+                <Clock3 size={18} className="mx-auto text-indigo-600 mb-1" />
+                <p className="text-[10px] font-bold uppercase text-stone-400">Time</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5 truncate">{event.event_time}</p>
+              </div>
+
+              <div className="rounded-2xl border border-stone-200 bg-stone-50 p-3 text-center">
+                <Ticket size={18} className="mx-auto text-indigo-600 mb-1" />
+                <p className="text-[10px] font-bold uppercase text-stone-400">Seats</p>
+                <p className="text-xs font-bold text-slate-800 mt-0.5">
+                  {isSoldOut ? '0 left' : `${seatsLeft} left`}
+                </p>
+              </div>
+            </div>
+
+            {/* Venue & Description */}
+            <div className="space-y-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-400">Venue</p>
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-800 mt-1">
+                  <MapPin size={16} className="text-indigo-600 shrink-0" />
+                  <span>{event.venue}</span>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-stone-400">About the Event</p>
+                <p className="text-sm text-stone-600 leading-relaxed mt-1 whitespace-pre-line">
+                  {event.description}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Registration Section */}
+          <div className="border-t border-stone-200 pt-6">
+            <h3 className="text-base font-bold text-slate-900 mb-1">Reserve Your Spot</h3>
+            <p className="text-xs text-stone-500 mb-4">
+              Enter your contact details to register for this workshop.
+            </p>
+
+            {registeredSuccess ? (
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white mb-3">
+                  <CheckCircle2 size={24} />
+                </div>
+                <h4 className="text-base font-bold text-emerald-900">Registration Confirmed!</h4>
+                <p className="text-xs text-emerald-700 mt-1">
+                  We've reserved 1 ticket for you. Check your email for event check-in instructions.
+                </p>
+                <button
+                  onClick={onClose}
+                  className="mt-4 rounded-xl bg-emerald-800 text-white px-5 py-2 text-xs font-bold hover:bg-emerald-900 transition"
+                >
+                  Done
+                </button>
+              </div>
+            ) : isSoldOut ? (
+              <div className="rounded-2xl border border-rose-200 bg-rose-50 p-5 text-center text-rose-800">
+                <AlertCircle size={24} className="mx-auto mb-2 text-rose-600" />
+                <p className="text-sm font-bold">This event has reached full capacity.</p>
+                <p className="text-xs text-rose-600 mt-1">
+                  Registrations are currently closed. Please check back later or explore other sessions.
+                </p>
+              </div>
+            ) : (
+              <form onSubmit={handleRegister} className="space-y-3.5">
+                {formError && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-800 flex items-start gap-2">
+                    <AlertCircle size={15} className="mt-0.5 shrink-0" />
+                    <span>{formError}</span>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                  <input
+                    type="text"
+                    required
+                    value={form.full_name}
+                    onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                    placeholder="e.g. Alex Henderson"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Email Address</label>
+                  <input
+                    type="email"
+                    required
+                    value={form.email}
+                    onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    placeholder="alex@company.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Contact Number</label>
+                  <input
+                    type="tel"
+                    required
+                    pattern="[0-9+() -]{7,20}"
+                    value={form.contact_number}
+                    onChange={(e) => setForm({ ...form, contact_number: e.target.value })}
+                    placeholder="+91 98765 43210"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="w-full mt-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 text-xs uppercase tracking-wider shadow-md hover:shadow-indigo-500/25 transition disabled:opacity-50"
+                >
+                  {submitting ? 'Registering Seat...' : 'Confirm Registration'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/* =========================================================================
+   ADMIN DASHBOARD VIEW (Metric Cards + Data Table + View Attendees Modal)
+   ========================================================================= */
+
+function AdminView({ onNotice }) {
+  const [events, setEvents] = useState([])
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [editingEvent, setEditingEvent] = useState(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [searchTable, setSearchTable] = useState('')
+  const [selectedEventAttendees, setSelectedEventAttendees] = useState(null)
+
+  const loadData = () => {
+    setLoading(true)
+    Promise.all([api.listEvents(), api.stats()])
+      .then(([list, summary]) => {
+        setEvents(list)
+        setStats(summary)
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [])
+
+  const handleSave = async (data) => {
+    try {
+      if (editingEvent) {
+        await api.updateEvent(editingEvent.id, data)
+        onNotice({ type: 'success', message: 'Event successfully updated.' })
+      } else {
+        await api.createEvent(data)
+        onNotice({ type: 'success', message: 'New event created successfully.' })
+      }
+      setFormOpen(false)
+      setEditingEvent(null)
+      loadData()
+    } catch (err) {
+      onNotice({ type: 'error', message: err.message })
+    }
+  }
+
+  const handleDelete = async (id, title) => {
+    const ok = window.confirm(
+      `Are you sure you want to delete "${title}"? All associated registrations will also be permanently removed.`
+    )
+    if (!ok) return
+
+    try {
+      await api.deleteEvent(id)
+      onNotice({ type: 'success', message: `Event "${title}" deleted.` })
+      loadData()
+    } catch (err) {
+      onNotice({ type: 'error', message: err.message })
+    }
+  }
+
+  const handleQuickStatusChange = async (event, newStatus) => {
+    try {
+      await api.updateEvent(event.id, { ...event, status: newStatus })
+      onNotice({ type: 'success', message: `Status updated to ${newStatus}.` })
+      loadData()
+    } catch (err) {
+      onNotice({ type: 'error', message: err.message })
+    }
+  }
+
+  const filteredEvents = events.filter((ev) =>
+    `${ev.title} ${ev.category} ${ev.venue} ${ev.status}`
+      .toLowerCase()
+      .includes(searchTable.toLowerCase())
+  )
+
+  return (
+    <div className="max-w-6xl mx-auto px-4 sm:px-6">
+      {/* Admin Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        <div>
+          <div className="flex items-center gap-2 text-indigo-600 text-xs font-bold uppercase tracking-wider mb-1">
+            <ShieldCheck size={16} />
+            <span>Admin Management Workspace</span>
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+            Event Administration
+          </h1>
+          <p className="text-sm text-stone-500 mt-1">
+            Create, edit, view registrations, update status, and manage portal events.
+          </p>
+        </div>
+
+        <button
+          onClick={() => {
+            setEditingEvent(null)
+            setFormOpen(true)
+          }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-3 text-xs font-bold shadow-md hover:shadow-indigo-500/25 transition shrink-0"
+        >
+          <Plus size={16} />
+          <span>Create New Event</span>
+        </button>
+      </div>
+
+      {/* Metrics / Summary Cards (Module C requirements: Total Events, Upcoming Events, Total Registrations, Completed Events) */}
+      {stats && (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between text-stone-400 mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider">Total Events</span>
+              <Layers size={18} className="text-indigo-600" />
+            </div>
+            <p className="text-3xl font-extrabold text-slate-900">{stats.total_events}</p>
+            <p className="text-[11px] text-stone-500 mt-1 font-medium">All recorded events</p>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between text-stone-400 mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider">Upcoming Events</span>
+              <Sparkles size={18} className="text-emerald-600" />
+            </div>
+            <p className="text-3xl font-extrabold text-slate-900">{stats.upcoming_events}</p>
+            <p className="text-[11px] text-emerald-600 mt-1 font-medium">Scheduled for future</p>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between text-stone-400 mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider">Total Registrations</span>
+              <Users size={18} className="text-indigo-600" />
+            </div>
+            <p className="text-3xl font-extrabold text-slate-900">{stats.total_registrations}</p>
+            <p className="text-[11px] text-stone-500 mt-1 font-medium">Total registered seats</p>
+          </div>
+
+          <div className="rounded-2xl border border-stone-200/90 bg-white p-5 shadow-sm">
+            <div className="flex items-center justify-between text-stone-400 mb-3">
+              <span className="text-xs font-bold uppercase tracking-wider">Completed Events</span>
+              <CheckCircle2 size={18} className="text-stone-500" />
+            </div>
+            <p className="text-3xl font-extrabold text-slate-900">{stats.completed_events}</p>
+            <p className="text-[11px] text-stone-500 mt-1 font-medium">Finished events</p>
+          </div>
+        </div>
+      )}
+
+      {/* Modern Data Table */}
+      <div className="rounded-3xl border border-stone-200/90 bg-white shadow-sm overflow-hidden">
+        {/* Table Toolbar */}
+        <div className="p-4 sm:p-5 border-b border-stone-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <h2 className="font-bold text-slate-900 text-base">Manage Events</h2>
+            <span className="rounded-full bg-stone-100 text-stone-600 px-2.5 py-0.5 text-xs font-bold">
+              {events.length}
+            </span>
+          </div>
+
+          <div className="relative max-w-xs w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" size={15} />
+            <input
+              type="text"
+              value={searchTable}
+              onChange={(e) => setSearchTable(e.target.value)}
+              placeholder="Filter events..."
+              className="w-full pl-9 pr-3 py-1.5 rounded-xl border border-stone-200 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="p-12 text-center text-stone-400 text-sm font-medium">
+            Loading database records...
+          </div>
+        ) : filteredEvents.length > 0 ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-stone-200 bg-stone-50/70 text-[11px] font-bold uppercase tracking-wider text-stone-400">
+                  <th className="py-3.5 px-5">Event</th>
+                  <th className="py-3.5 px-4">Category</th>
+                  <th className="py-3.5 px-4">Date & Time</th>
+                  <th className="py-3.5 px-4">Registrations & Capacity</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100 text-xs font-medium text-slate-700">
+                {filteredEvents.map((ev) => {
+                  const registered = ev.registration_count || 0
+                  const capacity = ev.capacity || 1
+                  const pct = Math.min(100, Math.round((registered / capacity) * 100))
+
+                  return (
+                    <tr key={ev.id} className="hover:bg-stone-50/70 transition-colors">
+                      <td className="py-4 px-5">
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={
+                              ev.image_url ||
+                              'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80'
+                            }
+                            alt=""
+                            className="h-11 w-11 rounded-xl object-cover shrink-0 border border-stone-200"
+                          />
+                          <div>
+                            <p className="font-bold text-slate-900 text-sm leading-snug">{ev.title}</p>
+                            <p className="text-[11px] text-stone-400 truncate max-w-xs">{ev.venue}</p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        <span className="rounded-lg bg-stone-100 text-stone-700 px-2.5 py-1 text-[11px] font-semibold">
+                          {ev.category}
+                        </span>
+                      </td>
+
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <p className="font-bold text-slate-900">{formatDate(ev.event_date)}</p>
+                        <p className="text-[11px] text-stone-400">{ev.event_time}</p>
+                      </td>
+
+                      <td className="py-4 px-4 min-w-[190px]">
+                        <div className="flex items-center justify-between text-[11px] mb-1">
+                          <button
+                            onClick={() => setSelectedEventAttendees(ev)}
+                            className="font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 transition"
+                            title="Click to view attendee list"
+                          >
+                            <span>{registered} registered</span>
+                            <Eye size={12} />
+                          </button>
+                          <span className="text-stone-400">Cap: {capacity}</span>
+                        </div>
+                        <div className="h-1.5 w-full bg-stone-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${
+                              pct >= 100
+                                ? 'bg-rose-500'
+                                : pct > 75
+                                ? 'bg-amber-500'
+                                : 'bg-indigo-600'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <select
+                          value={ev.status}
+                          onChange={(e) => handleQuickStatusChange(ev, e.target.value)}
+                          className={`rounded-lg px-2.5 py-1 text-[11px] font-bold border transition ${
+                            ev.status === 'Upcoming'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : ev.status === 'Ongoing'
+                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200'
+                              : 'bg-stone-100 text-stone-600 border-stone-200'
+                          }`}
+                        >
+                          <option value="Upcoming">Upcoming</option>
+                          <option value="Ongoing">Ongoing</option>
+                          <option value="Completed">Completed</option>
+                        </select>
+                      </td>
+
+                      <td className="py-4 px-5 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            onClick={() => setSelectedEventAttendees(ev)}
+                            className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 transition"
+                            title="View Attendees"
+                          >
+                            <Users size={14} />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setEditingEvent(ev)
+                              setFormOpen(true)
+                            }}
+                            className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-indigo-600 hover:border-indigo-200 hover:bg-indigo-50 transition"
+                            title="Edit Event"
+                          >
+                            <Edit2 size={14} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(ev.id, ev.title)}
+                            className="p-1.5 rounded-lg border border-stone-200 text-stone-600 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 transition"
+                            title="Delete Event (confirmation required)"
+                          >
+                            <Trash2 size={14} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-12 text-center text-stone-400 text-sm font-medium">
+            No events match your table filter.
+          </div>
+        )}
+      </div>
+
+      {/* View Registrations / Attendees Modal */}
+      {selectedEventAttendees && (
+        <AttendeesModal
+          event={selectedEventAttendees}
+          onClose={() => setSelectedEventAttendees(null)}
+        />
+      )}
+
+      {/* Event Create / Edit Modal Form */}
+      {formOpen && (
+        <EventFormModal
+          event={editingEvent || blankEvent}
+          onSave={handleSave}
+          onClose={() => {
+            setFormOpen(false)
+            setEditingEvent(null)
+          }}
+        />
+      )}
+    </div>
+  )
+}
+
+/* =========================================================================
+   ATTENDEES / REGISTRATIONS MODAL (Module C: View registration details)
+   ========================================================================= */
+
+function AttendeesModal({ event, onClose }) {
+  const [attendees, setAttendees] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    api
+      .listRegistrations(event.id)
+      .then((data) => setAttendees(data))
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [event.id])
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-200 max-h-[85vh] flex flex-col">
+        {/* Header */}
+        <div className="px-6 py-5 border-b border-stone-200 flex items-center justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase text-indigo-600 tracking-wider">
+              Registered Attendees ({attendees.length})
+            </span>
+            <h2 className="text-base font-bold text-slate-900 mt-0.5">{event.title}</h2>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-stone-400 hover:text-slate-800 hover:bg-stone-100 transition"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 overflow-y-auto flex-1">
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs font-medium text-rose-800 mb-4">
+              {error}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="py-12 text-center text-stone-400 text-xs font-medium">
+              Loading attendee records...
+            </div>
+          ) : attendees.length > 0 ? (
+            <div className="divide-y divide-stone-100">
+              {attendees.map((attendee, index) => (
+                <div key={attendee.id || index} className="py-3.5 flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-bold text-slate-900">{attendee.full_name}</p>
+                    <div className="flex items-center gap-3 text-xs text-stone-500 mt-0.5">
+                      <span className="flex items-center gap-1">
+                        <Mail size={12} className="text-stone-400" />
+                        {attendee.email}
+                      </span>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <Phone size={12} className="text-stone-400" />
+                        {attendee.contact_number}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="text-[11px] text-stone-400 font-medium">
+                    {formatDate(attendee.created_at?.split('T')[0])}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="py-12 text-center text-stone-400 text-xs font-medium">
+              No attendees registered for this event yet.
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-6 py-4 border-t border-stone-200 bg-stone-50 flex justify-end">
+          <button
+            onClick={onClose}
+            className="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* =========================================================================
+   EVENT EDIT / CREATE MODAL FORM
+   ========================================================================= */
+
+function EventFormModal({ event, onSave, onClose }) {
+  const [formData, setFormData] = useState({ ...blankEvent, ...event })
+
+  const update = (key, value) => {
+    setFormData((prev) => ({ ...prev, [key]: value }))
+  }
+
+  const handleSubmit = (e) => {
+    e.preventDefault()
+    onSave({
+      ...formData,
+      capacity: Number(formData.capacity)
+    })
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
+
+      <div className="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl overflow-hidden z-10 animate-in zoom-in-95 duration-200 max-h-[92vh] flex flex-col">
+        {/* Header */}
+        <div className="px-6 py-5 border-b border-stone-200 flex items-center justify-between">
+          <h2 className="text-lg font-bold text-slate-900">
+            {event.id ? 'Edit Event Details' : 'Create New Event'}
+          </h2>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-stone-400 hover:text-slate-800 hover:bg-stone-100 transition"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {/* Scrollable Form Content */}
+        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Event Title</label>
+            <input
+              type="text"
+              required
+              value={formData.title}
+              onChange={(e) => update('title', e.target.value)}
+              placeholder="e.g. Next-Gen Web Architecture Summit"
+              className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+              <select
+                value={formData.category}
+                onChange={(e) => update('category', e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {categories.slice(1).map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Status</label>
+              <select
+                value={formData.status}
+                onChange={(e) => update('status', e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                <option value="Upcoming">Upcoming</option>
+                <option value="Ongoing">Ongoing</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Event Date</label>
+              <input
+                type="date"
+                required
+                value={formData.event_date}
+                onChange={(e) => update('event_date', e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Time Range</label>
+              <input
+                type="text"
+                required
+                value={formData.event_time}
+                onChange={(e) => update('event_time', e.target.value)}
+                placeholder="e.g. 10:00 AM - 1:00 PM"
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Venue Location</label>
+              <input
+                type="text"
+                required
+                value={formData.venue}
+                onChange={(e) => update('venue', e.target.value)}
+                placeholder="e.g. Innovation Hub, Bengaluru"
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Total Capacity</label>
+              <input
+                type="number"
+                min="1"
+                required
+                value={formData.capacity}
+                onChange={(e) => update('capacity', e.target.value)}
+                className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Image URL</label>
+            <input
+              type="url"
+              value={formData.image_url}
+              onChange={(e) => update('image_url', e.target.value)}
+              placeholder="https://images.unsplash.com/..."
+              className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-slate-700 mb-1">Description</label>
+            <textarea
+              required
+              rows={4}
+              value={formData.description}
+              onChange={(e) => update('description', e.target.value)}
+              placeholder="Detailed description of the workshop, speakers, and topics..."
+              className="w-full px-3.5 py-2 rounded-xl border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none"
+            />
+          </div>
+
+          <div className="pt-4 border-t border-stone-200 flex items-center justify-end gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 rounded-xl border border-stone-200 text-slate-600 hover:bg-stone-50 text-xs font-bold transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md transition"
+            >
+              {event.id ? 'Save Changes' : 'Create Event'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
 }
